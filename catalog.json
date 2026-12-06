@@ -46,6 +46,10 @@
     "draft-iflytek-weekly-report": {
       "scope": "codex",
       "path": "skills/agents/codex/draft-iflytek-weekly-report"
+    },
+    "build-customer-solutions": {
+      "scope": "common",
+      "path": "skills/common/build-customer-solutions"
     }
   }
 }
