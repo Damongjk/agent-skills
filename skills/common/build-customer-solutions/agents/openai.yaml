@@ -1,4 +1,4 @@
 interface:
   display_name: "客户解决方案共创"
-  short_description: "从产研资料到客户故事、标杆案例、方案评审和中英文增量交付"
-  default_prompt: "用 $build-customer-solutions 将现有资料整理成客户方案，先给出推荐故事线、证据和需要我判断的取舍。"
+  short_description: "把产线资料、演示和案例提炼成客户听得懂、有证据的解决方案"
+  default_prompt: "用 $build-customer-solutions 梳理这批资料，提炼核心概念和卖点，先给我一份能顺着讲下来的客户方案大纲。"
