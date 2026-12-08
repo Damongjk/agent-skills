@@ -50,6 +50,27 @@ class RewriteTests(unittest.TestCase):
         self.assertEqual([r.text for r in runs], ['Gamma ', 'Beta'])
         self.assertTrue(runs[0].font.bold); self.assertTrue(runs[1].font.italic)
 
+    def test_changed_text_receives_language_and_drops_cached_error(self):
+        prs = Presentation(self.source)
+        runs = prs.slides[0].shapes[0].text_frame.paragraphs[0].runs
+        for run in runs:
+            props = run._r.get_or_add_rPr()
+            props.set('lang', 'en-GB')
+            props.set('err', '1')
+            props.set('dirty', '0')
+        prs.save(self.source)
+        module.rewrite(self.source, self.output, [['Alpha', '方案']], language='zh-CN')
+        slide = Presentation(self.output).slides[0]
+        updated, original = slide.shapes[0].text_frame.paragraphs[0].runs
+        self.assertEqual(updated._r.rPr.get('lang'), 'zh-CN')
+        self.assertIsNone(updated._r.rPr.get('err'))
+        self.assertIsNone(updated._r.rPr.get('dirty'))
+        self.assertTrue(updated.font.bold)
+        self.assertEqual(original._r.rPr.get('lang'), 'en-GB')
+        self.assertEqual(original._r.rPr.get('err'), '1')
+        table_run = slide.shapes[2].table.cell(0, 0).text_frame.paragraphs[0].runs[0]
+        self.assertEqual(table_run._r.rPr.get('lang'), 'zh-CN')
+
     def test_cross_run_phrase_is_preserved(self):
         report = module.rewrite(self.source, self.output, [['Alpha Beta', 'Gamma']])
         self.assertEqual(len(report['skipped']), 1)

@@ -16,7 +16,14 @@ def transform_text(text, rules, converter=None):
     return converter.convert(text) if converter else text
 
 
-def rewrite(source, output, rules, *, converter=None, include_notes=False, include_shared=False):
+def refresh_proofing(props, language):
+    props.attrib.pop('err', None)
+    props.attrib.pop('dirty', None)
+    if language:
+        props.set('lang', language)
+
+
+def rewrite(source, output, rules, *, converter=None, include_notes=False, include_shared=False, language=None):
     source, output = Path(source), Path(output)
     if source.resolve() == output.resolve() or output.exists():
         raise ValueError('Use a new output path; source and existing outputs are never overwritten')
@@ -54,7 +61,20 @@ def rewrite(source, output, rules, *, converter=None, include_notes=False, inclu
                 if unsafe:
                     report['skipped'].append({'part': path, 'paragraph_index': index, 'reason': 'cross-run replacement, explicit break, or dynamic field; original retained', 'text': full})
                     continue
-                for node, new in zip(nodes, pieces): node.text = new
+                for node, previous, new in zip(nodes, old, pieces):
+                    if previous == new:
+                        continue
+                    node.text = new
+                    run = node.getparent()
+                    props = run.find('a:rPr', NS)
+                    if props is None and language:
+                        props = etree.Element(etree.QName(NS['a'], 'rPr'))
+                        run.insert(0, props)
+                    if props is not None:
+                        refresh_proofing(props, language)
+                if all(previous != new or not new.strip() for previous, new in zip(old, pieces)):
+                    for props in paragraph.xpath('./a:pPr/a:defRPr|./a:endParaRPr', namespaces=NS):
+                        refresh_proofing(props, language)
                 count += 1
             if count:
                 changed[path] = etree.tostring(root, encoding='UTF-8', xml_declaration=True, standalone=True)
@@ -76,6 +96,7 @@ def main():
     p.add_argument('output', type=Path)
     p.add_argument('--rules', type=Path, required=True)
     p.add_argument('--report', type=Path, required=True)
+    p.add_argument('--language', help='Proofing language of replaced text, e.g. zh-CN or en-GB')
     p.add_argument('--t2s', action='store_true')
     p.add_argument('--include-notes', action='store_true')
     p.add_argument('--include-shared', action='store_true')
@@ -86,7 +107,7 @@ def main():
     if args.t2s:
         from opencc import OpenCC
         converter = OpenCC('t2s')
-    report = rewrite(args.source, args.output, json.loads(args.rules.read_text(encoding='utf-8-sig')), converter=converter, include_notes=args.include_notes, include_shared=args.include_shared)
+    report = rewrite(args.source, args.output, json.loads(args.rules.read_text(encoding='utf-8-sig')), converter=converter, include_notes=args.include_notes, include_shared=args.include_shared, language=args.language or ('zh-CN' if args.t2s else None))
     with args.report.open('x', encoding='utf-8') as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
     print(json.dumps({'paragraphs_changed': report['paragraphs_changed'], 'skipped': len(report['skipped']), 'output': str(args.output)}, ensure_ascii=False))
