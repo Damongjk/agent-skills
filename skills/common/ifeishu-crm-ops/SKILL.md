@@ -7,6 +7,10 @@ description: 维护 i讯飞 CRM 商机、客户、项目日志、待办和 Pipel
 
 仅使用 `ifeishu_base_query` / `ifeishu_base_write`，拿到链接先 inspect，首次批量操作先 conventions。读取本机 `~/.cc-switch/local-context/ifeishu-resources.json` 的 crm 部分可定位已知资源；其中 ID 属于本地业务资料，不随技能仓库同步。文件缺失时使用用户提供的真实链接，不猜 token。历史表数量、字段数和枚举不作为当前真相。
 
+## 区分项目判断与正式阶段
+
+复盘时按 advance-presales 核对项目摘要、会议结论、个人待办和正式台账。对照业务对象、地区和责任人，客户简称未匹配不代表缺记录。旧约定已过期时先查结果，不能直接顺延。区分技术意向、业务负责人同意、验证启动和已验收。只读分析时列出差异、建议动作、责任角色和依据。未经授权不改阶段、人员、优先级或新建商机。
+
 ## 定位和写入
 
 1. 用真实 app 确认表，用 table_id + list_fields=True 读取当次字段定义。分页读取记录，依据名称/上下文确认 record_id；展示主字段不是稳定唯一 ID。名称重名或匹配不明时先消歧。

@@ -50,6 +50,10 @@
     "build-customer-solutions": {
       "scope": "common",
       "path": "skills/common/build-customer-solutions"
+    },
+    "advance-presales": {
+      "scope": "common",
+      "path": "skills/common/advance-presales"
     }
   }
 }

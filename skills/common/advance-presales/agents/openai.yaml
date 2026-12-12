@@ -1,0 +1,4 @@
+interface:
+  display_name: "海外售前项目推进"
+  short_description: "衔接项目摘要、客户拜访、验证设计、商机判断和成果复盘，跟进关键决定"
+  default_prompt: "用 $advance-presales 恢复项目上下文，结合最新沟通，给出本轮最重要的决定、验证条件和双方后续行动。"
