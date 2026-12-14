@@ -1,6 +1,6 @@
 interface:
   display_name: iFLYTEK 工作周报
-  short_description: 按当期绩效目标和本人实际工作，整理可直接粘贴到 i讯飞的周报草稿
+  short_description: 核对周报周期，按实际工作起草短稿，经本人确认后提交并核验回执
   default_prompt: 使用 $draft-iflytek-weekly-report 生成这周的周报。
 policy:
   products:
