@@ -54,6 +54,10 @@
     "advance-presales": {
       "scope": "common",
       "path": "skills/common/advance-presales"
+    },
+    "write-meeting-minutes": {
+      "scope": "common",
+      "path": "skills/common/write-meeting-minutes"
     }
   }
 }

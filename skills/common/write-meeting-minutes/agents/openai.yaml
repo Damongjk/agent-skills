@@ -1,0 +1,4 @@
+interface:
+  display_name: "会议纪要与项目记录"
+  short_description: "从会议录音和笔记中整理客户需求、关键反馈与行动，更新项目执行摘要"
+  default_prompt: "用 $write-meeting-minutes 按我的风格整理这次会议，前置最新进展和下一步计划，保留关键人物、客户现状、反馈和待确认事项。"
