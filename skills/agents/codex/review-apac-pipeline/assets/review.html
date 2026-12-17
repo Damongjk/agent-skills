@@ -109,7 +109,7 @@ function counter(){
  $('progressText').textContent='已核对 '+reviewed+' / '+keys.length+'　待核对 '+(keys.length-reviewed);
  $('count').textContent='已选 '+n+' 条 · '+keys.reduce((s,i)=>s+active(i).length,0)+' 项';
  $('approve').disabled=!n;
- $('approve').textContent=reviewed?'预览已核对项 →':'核对所选更新 →';
+ $('approve').textContent=reviewed?'预览已核对项 →':'预览整批勾选项 →';
  $('tabs').replaceChildren(...tables.map(t=>{const ids=inTable(t),b=button(labels[t],()=>switchTable(t),t===tab?'picked':'');b.append(elem('small','已核对 '+ids.filter(done).length+' / '+ids.length+'　已选 '+ids.filter(i=>active(i).length).length+' 条'));b.setAttribute('aria-pressed',t===tab);return b}));
 }
 function openRow(i){current=i;draw();if(innerWidth<=820)$('mobile').scrollIntoView({block:'start'});else if($('detail').getBoundingClientRect().top<0)$('detail').scrollIntoView({block:'start'})}
@@ -203,7 +203,7 @@ function preview(approve){
   $('error').textContent='已核对的记录中没有勾选项。请检查勾选或继续核对。';$('error').scrollIntoView({block:'center'});return
  }
  const reply={batch:p.batch,action:approve?'确认写入所选':'仅反馈，勿写入',tables:{}},errors=[];
- if(approve&&keys.some(done))reply.scope='已核对';
+ if(approve)reply.scope=keys.some(done)?'已核对':'整批勾选';
  $('selected').replaceChildren();$('reviewTabs').replaceChildren();$('raw').open=false;let total=0;
  function show(t){
   for(const el of $('selected').children)el.hidden=el.dataset.table!==t;
@@ -226,7 +226,7 @@ function preview(approve){
    if(fs.includes('商机阶段')&&closed&&a.stage!=='关闭'&&a.stage!=='输单'&&!fs.includes('备注'))errors.push(tag+' 请在意见中补充关闭原因，先提修改。');
    if(fs.includes(g)&&(closed?s.values[g].text.includes('[下一步]'):!/^\[下一步\] .+/.test(s.values[g].text)||s.values[g].text.split('[下一步]').length!==2))errors.push(tag+' 已关闭仅留历史，在跟只保留一条置顶计划。');
    if(fs.length)selected[id]=Object.fromEntries(fs.map(k=>[k,s.values[k].text===base(i,k)[1]?null:s.values[k].text]));
-   if(fs.length||(!approve&&(notes[id]||edits[id]))){
+   if(fs.length||(!approve&&(notes[id]||edits[id]||done(i)))){
     titles[id]=a.title;
     const row=elem('div',statusOf(i)+' · '+id+'  '+a.title);row.append(elem('small',fs.map(k=>k+(changed(i).includes(k)?'（已改）':'')).join('、')||'未选择写入'));
     if(notes[id])row.append(elem('small','意见　'+notes[id]));section.append(row)
@@ -239,7 +239,7 @@ function preview(approve){
  show(approve&&!Object.keys(reply.tables[tab].selected).length?tables.find(t=>Object.keys(reply.tables[t].selected).length)||tab:tab);
  if(approve&&errors.length){$('error').textContent=errors.join('　');$('error').scrollIntoView({block:'center'});return}
  $('action').textContent=approve?'核对所选的 '+total+' 条更新':'反馈修改意见';
- $('guide').textContent=(approve?(partial?'本次仅含已核对的勾选项，待核对记录已排除。':keys.some(done)?'发回确认后仅处理勾选项。':'尚未逐条核对。当前包含全部勾选项，请核对后再发回。'):'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。可切换查看，复制或下载包含两表。';
+ $('guide').textContent=(approve?(partial?'本次仅含已核对的勾选项，待核对记录已排除。':keys.some(done)?'发回确认后仅处理勾选项。':'尚未逐条核对。当前包含全部勾选项，请核对后再发回。'):'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。可切换查看。'+(approve?'请在对话中说明更新范围。复制或下载不会写入原表。':'反馈仅用于修订，不授权写入。');
  $('out').value=JSON.stringify(reply,null,2);$('result').textContent='';$('dialog').showModal()
 }
 $('copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('out').value);ok=true}catch{ $('raw').open=true;$('out').focus();$('out').select();try{ok=document.execCommand('copy')}catch{}}

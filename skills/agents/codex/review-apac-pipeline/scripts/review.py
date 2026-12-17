@@ -73,12 +73,41 @@ def render(plan, path):
         f.write(html)
     print(data['batch'],len(data['items']),sum(len(x['fields']) for x in data['items']))
 
-def check(plan, reply, live):
+def previous_writes(plan, status):
+    """Only trust locally recorded readbacks for this exact plan."""
+    history = {}
+    if status is None:
+        return history
+    require(status.get('batch') == version(plan) and not status.get('supersededBy')
+            and '替代' not in status.get('status',''), '批次不匹配或已被替代')
+    for entry in status.get('verified', []):
+        number = entry['row']
+        require(type(number) is int and 1 <= number <= len(plan['items']), '回读记录序号错误')
+        item = plan['items'][number-1]
+        ref = entry['id']
+        require(ref and (not item['id'] or item['id']==ref), '回读记录身份不符')
+        record = history.setdefault(str(number), {'id':ref, 'fields':set(), 'values':{}})
+        require(record['id']==ref, '同一条目出现多个回读目标')
+        record['fields'].update(entry['verified'])
+        for field, value in entry.get('values',{}).items():
+            require(field in entry['verified'], '不能用未回读的值更新基准')
+            if field in item['guard']:
+                record['values'][field] = value
+    return history
+
+def check(plan, reply, live, status=None):
     require(reply.get('batch')==version(plan) and reply.get('action')=='确认写入所选', '版本不匹配或仅为反馈')
     require(live['tables']==plan['tables'] and live['app']==plan['app'], '台账不一致')
+    history = previous_writes(plan, status)
     result, seen = [],set()
     require(reply.get('tables') and set(reply['tables'])<=set(plan['tables']), '无效反馈分表')
+    scope = reply.get('scope')
+    require(scope in ('已核对','整批勾选'), '未明确核对范围')
     for table, block in reply['tables'].items():
+        reviewed = block.get('reviewed',[])
+        require(isinstance(reviewed,list) and all(type(i) is int and 1<=i<=len(plan['items'])
+                and plan['items'][i-1]['table']==table for i in reviewed), '已核对范围与表不符')
+        require(scope!='整批勾选' or not reviewed,'分次核对不能自动扩大到整批')
         require(not block.get('notes') and not block.get('edits'), '修改意见须另审')
     for table,key,changes in ((t,k,v) for t,b in reply['tables'].items() for k,v in b['selected'].items()):
         require(re.fullmatch('[1-9][0-9]*',key) and int(key)<=len(plan['items']) and changes, '未知序号或空选择')
@@ -92,10 +121,19 @@ def check(plan, reply, live):
             require(reply['tables'][table]['titles'].get(key)==x['title'], '反馈标题不符')
         fields={k:[v,v,False] for k,v in x.get('extra',{}).items()} | x['fields']
         ref=x['id']
+        saved = history.get(key, {})
+        if saved and not ref:
+            continue  # A previous create already has a real ID. Never recreate it.
+        guard = x['guard'] | saved.get('values',{})
+        remaining = set(changes) - saved.get('fields',set())
+        require(set(changes)<=set(fields), '未知字段')
+        if not remaining:
+            continue
         data=live['rows'][x['table']].get(ref) if ref else {}
         out={}
         for field, edit in changes.items():
-            require(field in fields, '未知字段')
+            if field not in remaining:
+                continue
             old, target, _=fields[field]
             value=target if edit is None else edit
             clearing = field==PROGRESS and x.get('clearProgress') and target==value==''
@@ -108,6 +146,21 @@ def check(plan, reply, live):
             out[field]=value
         if not out:
             continue
+        needed=set(x.get('required',[]))
+        if not ref:
+            needed.add('商机名称' if table=='商机' else '客户/伙伴名称')
+        if (not ref or needed.intersection(out)) and not needed.issubset(set(changes)|saved.get('fields',set())):
+            result.append(dict(row=key,table=table,id=ref,status='缺少关联字段，暂缓'))
+            continue
+        protected = set(live.get('protected',{}).get(table,{}).get(ref,[]))
+        held = protected.intersection(out)
+        if held:
+            if held.intersection(needed):
+                held.update(needed.intersection(out))
+            result.append(dict(row=key,table=table,id=ref,status='保留原引用，暂缓',held=sorted(held)))
+            out={k:v for k,v in out.items() if k not in held}
+            if not out:
+                continue
         if table=='商机':
             stage=out.get('商机阶段',(data or {}).get('商机阶段',x['guard'].get('商机阶段')))
             progress=out.get(PROGRESS,(data or {}).get(PROGRESS) or '')
@@ -117,12 +170,8 @@ def check(plan, reply, live):
                     require(out.get('备注') or (data or {}).get('备注'),'关闭须说明原因')
             elif PROGRESS in out or x['guard'].get('商机阶段') in CLOSED and '商机阶段' in out:
                 require(progress.startswith('[下一步] ') and progress.count('[下一步]')==1,'在跟计划须唯一且置顶')
-        needed=set(x.get('required',[]))
-        if (not ref or needed.intersection(changes)) and not needed.issubset(changes):
-            result.append(dict(row=key, status='缺少关联字段，暂缓'))
-            continue
         status='新建前查重' if not ref else '复核后更新'
-        if ref and (data is None or any(data.get(f)!=v for f,v in x['guard'].items()) or any(data.get(f)!=fields[f][0] for f in out)):
+        if ref and (data is None or any(data.get(f)!=v for f,v in guard.items()) or any(data.get(f)!=fields[f][0] for f in out)):
             status='有冲突，重新审核'
         result.append(dict(row=key,table=x['table'],id=ref,status=status,fields=out))
     return result
@@ -135,6 +184,8 @@ if __name__=='__main__':
     if op=='render':
         render(p,*args)
     elif op=='check':
-        print(json.dumps(check(p,*map(load,args)),ensure_ascii=False,indent=2))
+        status_path = Path(src).with_name('status.json')
+        status = load(status_path) if status_path.is_file() else None
+        print(json.dumps(check(p,load(args[0]),load(args[1]),status),ensure_ascii=False,indent=2))
     else:
         raise ValueError('render PLAN HTML | check PLAN REPLY LIVE')
