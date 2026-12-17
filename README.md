@@ -37,7 +37,7 @@ python tools/skill_sync.py pull
 
 日常通过应用目录中的软链接修改，内容会立即回到 CC Switch 主副本；GitHub 在 `checkpoint` 推送成功后才更新。新的个人专用技能通过 `adopt` 进入主副本并建立链接。文件两端都变更时会停止，保留双方，不按时间覆盖、不强制推送。
 
-用户已授权将个人技能的创建和迭代同步至此公开仓库，每次仍须审核具体改动；未经用户要求不更改仓库可见性。此授权不包括上传客户资料、密钥、项目数据或内部资源清单。经用户确认，6 项核心技能已统一并纳入：`ppt-layout-spec`、`pptx-text-rewrite`、`feishu-doc-quality`、`ifeishu-crm-ops`、`iflytek-base-solution-update`、`ifeishu-mcp-ops`。另保留维护流程和无业务数据的验证技能。
+用户已授权将个人技能的创建和迭代同步至此公开仓库，每次仍须审核具体改动；未经用户要求不更改仓库可见性。此授权不包括上传客户资料、密钥、项目数据或内部资源清单。经用户确认，5 项核心技能已统一并纳入：`ppt-layout-spec`、`pptx-text-rewrite`、`feishu-doc-quality`、`iflytek-base-solution-update`、`ifeishu-mcp-ops`。另保留维护流程和无业务数据的验证技能。
 
 PPT Master、Frontend Slides、Archify 等第三方技能均由用户通过 CC Switch 关联上游并管理更新，本仓库不收录、定制或同步这些技能。独立的 `ppt-layout-spec` 个人排版规范继续保留。
 

@@ -27,10 +27,6 @@
       "scope": "common",
       "path": "skills/common/feishu-doc-quality"
     },
-    "ifeishu-crm-ops": {
-      "scope": "common",
-      "path": "skills/common/ifeishu-crm-ops"
-    },
     "iflytek-base-solution-update": {
       "scope": "common",
       "path": "skills/common/iflytek-base-solution-update"
