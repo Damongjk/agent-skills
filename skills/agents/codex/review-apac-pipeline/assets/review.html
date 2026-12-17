@@ -42,8 +42,26 @@ const base=(i,k)=>items[i].fields[k]||[items[i].extra[k],items[i].extra[k]||'',f
 function initial(){return keys.map(i=>({reviewed:false,comment:items[i].comment||'',values:Object.fromEntries(all(i).map(k=>[k,{on:!items[i].excluded?.includes(k),text:base(i,k)[1]}]))}))}
 const validState=v=>Array.isArray(v)&&v.length===keys.length&&keys.every(i=>
  typeof v[i]?.comment==='string'&&all(i).every(k=>typeof v[i]?.values?.[k]?.text==='string'&&typeof v[i].values[k].on==='boolean'));
+const monthField='预计成交时间（年月）';
+function formatMonth(text){
+ const parts=text.trim().match(/^([0-9]{4})(?:年|[.\/-])\s*0?([1-9]|1[0-2])月?$/);
+ return parts?parts[1]+'年'+parts[2]+'月':text
+}
+function readDraft(batch,v){
+ if(!validState(v))return null;
+ if(batch===p.batch)return v;
+ if(!p.previousMonthBatch||batch!==p.previousMonthBatch)return null;
+ for(const i of keys){
+  const field=v[i].values[monthField];
+  if(field)field.text=formatMonth(field.text)
+ }
+ return v
+}
 let state=initial();
-try{const v=JSON.parse(localStorage.getItem(storageKey));if(validState(v))state=v}catch{}
+try{
+ const saved=readDraft(p.batch,JSON.parse(localStorage.getItem(storageKey)));
+ state=saved||(p.previousMonthBatch&&readDraft(p.previousMonthBatch,JSON.parse(localStorage.getItem('apac-'+p.previousMonthBatch))))||state
+}catch{}
 const done=i=>state[i].reviewed===true, statusOf=i=>done(i)?'✓ 已核对':'待核对';
 const changed=i=>all(i).filter(k=>state[i].values[k].text!==base(i,k)[1]), diff=i=>all(i).filter(k=>state[i].values[k].text!==(base(i,k)[0]??'')), active=i=>diff(i).filter(k=>state[i].values[k].on);
 const inTable=t=>keys.filter(i=>items[i].table===t);
@@ -120,6 +138,10 @@ function editor(a,k,v,refresh){
  if(!spec){
   const area=elem('textarea');area.value=v.text;area.rows=1;area.setAttribute('aria-label',k);
   if(k==='当前进展与下一步计划'&&a.clearProgress)area.placeholder='清空旧内容，原信息已转入备注';
+  if(k===monthField){
+   area.placeholder='例：2026年12月';
+   area.onblur=()=>{const value=formatMonth(area.value);if(value!==area.value){area.value=v.text=value;refresh()}}
+  }
   area.oninput=()=>{v.text=area.value;size(area);refresh()};return area
  }
  if(!spec.multi){
@@ -164,7 +186,7 @@ function draw(){
   const cmp=elem('div','','compare'),left=elem('div'),right=elem('div');
   left.append(elem('span','原表','sub'),elem('div',old||'未填写','old'));
   const area=editor(a,k,v,()=>{if(extra(i).includes(k))v.on=true;sync();modified(i)});
-  sync();right.append(hint,area);cmp.append(left,right);field.append(top,cmp);parent.append(field);if(area.tagName==='TEXTAREA')size(area)
+  sync();right.append(hint,area);cmp.append(left,right);field.append(top,cmp);parent.append(field);if(area.tagName==='TEXTAREA'&&k!==monthField)size(area)
  }
  names(i).forEach(k=>renderField(k,d));
  if(extra(i).length){const more=elem('details','','more');more.append(elem('summary','其他选项 · '+extra(i).join('、')+'（按需调整）'));more.open=extra(i).some(k=>diff(i).includes(k));d.append(more);extra(i).forEach(k=>renderField(k,more))}
@@ -199,6 +221,7 @@ function preview(approve){
    if(changed(i).length)edits[id]=Object.fromEntries(changed(i).map(k=>[k,s.values[k].text]));
    if(fs.length&&(a.create||needed.some(k=>fs.includes(k)))&&!needed.every(k=>fs.includes(k)))errors.push(tag+' 请同时选择或取消 '+needed.join('、'));
    const g='当前进展与下一步计划',closed=['关闭','输单','已关闭','已输单'].includes(fs.includes('商机阶段')?s.values['商机阶段'].text:a.stage);
+   if(fs.includes(monthField)&&!/^[0-9]{4}年([1-9]|1[0-2])月$/.test(s.values[monthField].text))errors.push(tag+' 预计成交时间请填中文年月，如 2026年12月。');
    if(fs.some(k=>!s.values[k].text.trim()&&!(k===g&&a.clearProgress&&closed&&s.values[k].text==='')))errors.push(tag+' 请补充内容或取消空白字段。');
    if(fs.includes('商机阶段')&&closed&&a.stage!=='关闭'&&a.stage!=='输单'&&!fs.includes('备注'))errors.push(tag+' 请在意见中补充关闭原因，先提修改。');
    if(fs.includes(g)&&(closed?s.values[g].text.includes('[下一步]'):!/^\[下一步\] .+/.test(s.values[g].text)||s.values[g].text.split('[下一步]').length!==2))errors.push(tag+' 已关闭仅留历史，在跟只保留一条置顶计划。');
@@ -238,9 +261,10 @@ $('backup').onclick=()=>{
  a.download='台账核对进度 '+p.batch+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
 };
 function restoreDraft(data){
- if(data?.batch!==p.batch||data.kind!=='核对进度'||!validState(data.state))throw Error('进度文件与本批不匹配');
+ const restored=data?.kind==='核对进度'&&readDraft(data.batch,data.state);
+ if(!restored)throw Error('进度文件与本批不匹配');
  if(!confirm('用备份恢复两表的勾选、编辑和核对进度？当前页面的进度将被替换。'))return;
- state=data.state;persist();setTodo(false);resumeFirst()
+ state=restored;persist();setTodo(false);resumeFirst()
 }
 $('resume').onclick=()=>$('loadDraft').click();
 $('loadDraft').onchange=async e=>{

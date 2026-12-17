@@ -12,10 +12,13 @@ def load(path):
 def version(plan):
     return hashlib.sha256(json.dumps(plan, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:12]
 
+MONTH = '预计成交时间（年月）'
 PROGRESS = '当前进展与下一步计划'
 CLOSED = {'关闭','输单','已关闭','已输单'}
 
 def choice(plan, x, field, value):
+    if field==MONTH:
+        require(re.fullmatch(r'[0-9]{4}年([1-9]|1[0-2])月',value), '预计成交时间请用中文年月，如 2026年12月')
     spec = plan.get('choices',{}).get(x['table'],{}).get(field)
     if field in ('国家/地区','方案内容','优先级','商机阶段','区域','地点'):
         require(spec and spec.get('options'),'请从原表读取字段选项 '+field)
@@ -42,7 +45,7 @@ def validate(plan):
             require(stage not in CLOSED, '已关闭商机不列入周更')
             require(stage!='挂起' or item.get('fresh'), '无新进展的挂起商机不列入周更')
         for field, value in item.get('extra',{}).items():
-            require(field in plan['choices'][item['table']] and field not in fields,'非选项或重复')
+            require((field in plan['choices'][item['table']] or (field==MONTH and item['table']=='商机')) and field not in fields,'非选项或重复')
             if value:
                 choice(plan,item,field,value)
         for field, (old, new, manual) in item['fields'].items():
@@ -52,13 +55,13 @@ def validate(plan):
             require(isinstance(new, str) and isinstance(old, (str,type(None))), '请先转展示文本')
             if field == '当前进展与下一步计划':
                 require('[下一步]' not in new if closed else new.startswith('[下一步] ') and new.count('[下一步]') == 1, '关闭不写计划，在跟计划须唯一且置顶')
-            if field == '预计成交时间（年月）':
-                require(re.fullmatch(r'\d{4}\.([1-9]|1[0-2])', new), '成交月份格式错误')
         require(set(item.get('required',[]))<=set(item['fields']), '联动字段不存在')
     require(used, '没有待审记录')
 
 def render(plan, path):
     data = {k:plan[k] for k in ('date','summary','coverage')}
+    if plan.get('previousMonthBatch'):
+        data['previousMonthBatch']=plan['previousMonthBatch']
     data.update(batch=version(plan), choices=plan.get('choices',{}), items=[])
     for x in plan['items']:
         entry={k:x[k] for k in ('title','group','note','fields','table','excluded','comment','carried','clearProgress','extra','required') if k in x}
