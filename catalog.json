@@ -58,6 +58,10 @@
     "write-meeting-minutes": {
       "scope": "common",
       "path": "skills/common/write-meeting-minutes"
+    },
+    "review-apac-pipeline": {
+      "scope": "codex",
+      "path": "skills/agents/codex/review-apac-pipeline"
     }
   }
 }

@@ -1,0 +1,108 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>亚太商机与接待 · 更新审核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#182f43;--a:#046f65;--line:#dce3e8}main{max-width:1380px;margin:auto;padding:26px 4vw 55px}header,.row,nav,.line,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}small,.hint{color:#576c7d;font-size:13px}h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:.4px}h2{font-size:20px}h3{font-size:15px}button,input,textarea,select{font:inherit;color:inherit}button,select,input[type=search]{background:white;border:1px solid #cad6dc;padding:7px 12px;border-radius:8px;cursor:pointer}button:hover,.picked{border-color:var(--a);color:var(--a);background:#edfaf7}.primary{background:var(--a);color:white;border-color:var(--a);font-weight:600}.primary:hover{background:#005850;color:white}input[type=checkbox]{accent-color:var(--a);width:17px;height:17px;vertical-align:middle;margin:0 6px 1px 0;cursor:pointer}label{cursor:pointer}input[type=search]{min-width:128px;flex:1;cursor:text}.summary{margin:16px 0 4px;background:#173649;color:white;padding:16px 19px;border-radius:12px}.summary p{color:#d6e7ef;margin:4px 0}.summary details{font-size:13px;color:#c4d9e1}summary{cursor:pointer}.panel{border:1px solid var(--line);border-radius:12px;background:white;overflow:hidden}nav{padding:12px 0}nav button{font-size:13px}.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto!important}.item{display:block;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);width:100%;padding:12px 14px;font-weight:550}.item small{display:block;margin-left:25px;font-weight:400}.item.picked{box-shadow:inset 4px 0 var(--a)}.num{font-size:12px;color:#64788a;display:inline-block;width:25px;font-variant-numeric:tabular-nums}.head{padding:18px 20px 14px}.head p{margin-top:10px}.tag{border-radius:6px;background:#e6f4f0;color:#116958;font-size:12px;font-weight:550;padding:3px 7px}.manual{background:#fff1d8;color:#975400}.line{justify-content:space-between}.field{border-top:1px solid var(--line);padding:14px 20px}.field.off{background:#fbfcfd}.compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;margin-top:5px}.old,textarea{display:block;width:100%;padding:9px 11px;border-radius:7px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;min-height:43px}.old{color:#536677;background:#f2f5f7}.sub{display:block;margin:0 0 4px;font-size:12px;color:#637787}textarea{border:1px solid #abd3ca;background:#f6fcfa;resize:vertical;overflow:auto}.off textarea{border-color:var(--line);background:#fff}.reset{border:0;background:none;font-size:12px;color:#45606e;padding:3px}.bottom{padding:14px 20px;border-top:1px solid var(--line)}.count{color:var(--a);font-weight:650}.error{color:#a34516}dialog{border:none;border-radius:15px;width:min(660px,94vw);padding:24px;box-shadow:0 20px 80px #0c2e4130;color:inherit}dialog::backdrop{background:#102e4090}#out{height:180px;margin:12px 0;font:13px/1.6 ui-monospace,monospace}#selected{max-height:28vh;overflow:auto;margin:12px 0}#selected div{padding:5px;border-bottom:1px solid var(--line)}#selected small{display:block}#result{margin-top:8px}#mobile{display:none}button:disabled{opacity:.45;cursor:auto}footer{margin-top:12px}#draft{font-size:12px}#error{font-size:13px;color:#93460b}
+@media(max-width:820px){main{padding:15px 12px}.grid,.compare{display:block}aside{display:none}#mobile{display:block;width:100%;margin-bottom:8px}.field,.head,.bottom{padding:12px}.old{margin-bottom:7px}.summary{margin-top:10px}h1{font-size:22px}h2{font-size:17px}nav{gap:6px}textarea{font-size:16px}nav button{padding:5px 8px}}
+</style>
+<main>
+<header><div><small id="date"></small><h1>亚太商机与接待审核</h1></div>
+<div class="row"><span class="count" id="count"></span><button id="feedback">仅提修改</button><button class="primary" id="approve">核对所选更新 →</button></div></header>
+<section class="summary"><b id="headline"></b><p id="desc"></p><details><summary>取材范围与待核事项</summary><div id="coverage"></div></details></section>
+<nav><select id="groups" aria-label="分组"></select><input type="search" id="query" placeholder="搜索客户、项目或字段"><button id="pending">仅看需判断</button><button id="all">选中筛选内建议项</button><button id="none">取消筛选内全部</button></nav>
+<div class="grid"><aside class="panel" id="index"></aside><div><select id="mobile" aria-label="选择记录"></select><article class="panel" id="detail"></article>
+<footer class="line"><span class="hint" id="draft"></span><button id="restore">恢复初始建议</button></footer></div></div>
+</main>
+<dialog id="dialog"><div class="line"><h2 id="action"></h2><button id="back">返回编辑</button></div><p class="hint" id="guide"></p><div id="selected"></div>
+<details id="raw"><summary>查看回传数据（null 代表沿用页面建议）</summary><textarea id="out" readonly aria-label="反馈内容"></textarea></details><br><div class="row"><button class="primary" id="copy">复制反馈</button><button id="save">下载反馈文件</button></div><div id="result" role="status"></div></dialog>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+const $=id=>document.getElementById(id), p=JSON.parse($('data').textContent), items=p.items, storageKey='apac-'+p.batch;
+function elem(tag,t,c){let e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(c)e.className=c;return e}
+function button(t,fn,c){let e=elem('button',t,c);e.onclick=fn;return e}
+const names=i=>Object.keys(items[i].fields), keys=items.map((_,i)=>i), manual=i=>names(i).some(k=>items[i].fields[k][2]);
+function initial(){return keys.map(i=>({comment:'',values:Object.fromEntries(names(i).map(k=>[k,{on:!items[i].fields[k][2],text:items[i].fields[k][1]}]))}))}
+let state=initial(), current=0, only=false;
+try{const v=JSON.parse(localStorage.getItem(storageKey)); if(v&&v.length===state.length&&keys.every(i=>names(i).every(k=>typeof v[i]?.values?.[k]?.text==='string')))state=v}catch{}
+const active=i=>names(i).filter(k=>state[i].values[k].on), changed=i=>names(i).filter(k=>state[i].values[k].text!==items[i].fields[k][1]);
+const filtered=()=>keys.filter(i=>(!only||manual(i))&&(!$('groups').value||items[i].group===$('groups').value)&&JSON.stringify(items[i]).toLowerCase().includes($('query').value.trim().toLowerCase()));
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));$('draft').textContent='选择与编辑已暂存在当前浏览器，尚未回传。'}catch{$('draft').textContent='本页无法暂存，请在关闭前复制或下载反馈。'}}
+function counter(){
+ const n=keys.filter(i=>active(i).length).length;
+ $('count').textContent='已选 '+n+' 条 · '+keys.reduce((s,i)=>s+active(i).length,0)+' 项';
+ $('approve').disabled=!n;
+}
+function openRow(i){current=i;draw();if(innerWidth<=820)$('mobile').scrollIntoView({block:'start'});else if($('detail').getBoundingClientRect().top<0)$('detail').scrollIntoView({block:'start'})}
+function list(){
+ const ids=filtered();if(!ids.includes(current))current=ids[0];$('index').replaceChildren(); $('mobile').replaceChildren();
+ ids.forEach(i=>{const a=items[i],n=active(i).length,b=button('',()=>openRow(i),'item'+(current===i?' picked':''));
+ const label=String(i+1).padStart(2,'0'), txt=a.title;
+ b.append(elem('span',label,'num'),document.createTextNode(txt),elem('small',a.group+' · '+n+'/'+names(i).length+' 项'+(manual(i)?' · 需判断':'')+(changed(i).length?' · 已编辑':'')));
+ $('index').append(b);$('mobile').add(new Option(label+' '+txt+' ('+n+'/'+names(i).length+')',String(i)))});
+ if(current!==undefined)$('mobile').value=String(current);
+ counter()
+}
+function size(a){a.style.height='auto';a.style.height=Math.max(45,a.scrollHeight+3)+'px'}
+function batch(ids,on){ids.forEach(i=>names(i).forEach(k=>{if(!on||!items[i].fields[k][2])state[i].values[k].on=on}));persist();draw()}
+function draw(){
+ list(); const d=$('detail'),i=current;d.replaceChildren();
+ if(i===undefined){d.append(elem('div','没有匹配的记录，请调整筛选。','head'));return}
+ const a=items[i],s=state[i],head=elem('div','','head'),line=elem('div','','line');
+ line.append(elem('h2',String(i+1).padStart(2,'0')+'  '+a.title),elem('span',a.table+' · '+(a.create?'新增':'更新'),'tag'));
+ head.append(line,elem('p',a.note,'hint'));d.append(head);
+ const commands=elem('div','','row');commands.style.marginTop='10px';
+ commands.append(button('选本条建议项',()=>batch([i],true)),button('跳过整条',()=>batch([i],false)));if(a.create)commands.replaceChildren(button('已确认独立新增，选中本条全部字段',()=>{names(i).forEach(k=>s.values[k].on=true);persist();draw()}),button('跳过整条',()=>batch([i],false)));
+ head.append(commands);
+ names(i).forEach(k=>{
+  const [old,target,ask]=a.fields[k],v=s.values[k],field=elem('section','','field'+(v.on?'':' off')),top=elem('div','','line'),label=elem('label'),box=elem('input');
+  box.type='checkbox';box.checked=v.on;box.onchange=()=>{v.on=box.checked;field.classList.toggle('off',!v.on);persist();list()};
+  label.append(box,elem('b',k));if(ask)label.append(' ',elem('span','需判断','tag manual'));
+  top.append(label,button('还原建议',()=>{v.text=target;persist();draw()},'reset'));
+  const cmp=elem('div','','compare'),left=elem('div'),right=elem('div'),area=elem('textarea');
+  left.append(elem('span','原表','sub'),elem('div',old||'未填写','old'));
+  area.value=v.text;area.rows=1;area.setAttribute('aria-label',k);area.oninput=()=>{v.text=area.value;size(area);persist();list()};
+  right.append(elem('span','拟写入 · 可编辑，勾选才生效','sub'),area);cmp.append(left,right);field.append(top,cmp);d.append(field);size(area)
+ });
+ const bot=elem('div','','bottom'),c=elem('textarea'),bar=elem('div','','line'),ids=filtered(),n=ids.indexOf(i);
+ c.value=s.comment;c.placeholder='给助手的修改意见，填写后请用“仅提修改”';c.rows=2;c.oninput=()=>{s.comment=c.value;persist()};
+ const prev=button('← 上一条',()=>openRow(ids[n-1])),next=button('下一条 →',()=>openRow(ids[n+1]));
+ prev.disabled=!n;next.disabled=n===ids.length-1;bar.style.marginTop='12px';
+ bar.append(prev,elem('small','筛选结果 '+(n+1)+' / '+ids.length),next);
+ bot.append(c,bar,elem('div','','error'));bot.lastChild.id='error';d.append(bot);
+}
+function preview(approve){
+ const selected={},notes={},edits={},errors=[],missing=[];$('selected').replaceChildren();
+ keys.forEach(i=>{
+  const s=state[i],id=i+1,fs=active(i);
+  if(s.comment.trim())notes[id]=s.comment;
+  if(changed(i).length)edits[id]=Object.fromEntries(changed(i).map(k=>[k,s.values[k].text]));
+  const needed=items[i].required;
+  if(approve&&fs.length&&(items[i].create||needed.some(k=>fs.includes(k)))&&!needed.every(k=>fs.includes(k)))missing.push(id+' '+needed.join('、'));
+  if(approve&&fs.some(k=>!s.values[k].text.trim()))errors.push(id);
+  if(fs.length)selected[id]=Object.fromEntries(fs.map(k=>[k,s.values[k].text===items[i].fields[k][1]?null:s.values[k].text]));
+  if(fs.length||(!approve&&(notes[id]||edits[id]))){
+   let row=elem('div',id+' '+items[i].title);row.append(elem('small',fs.map(k=>k+(changed(i).includes(k)?'（已改）':'')).join('、')||'未选择写入'));$('selected').append(row)
+  }
+ });
+ const issue=missing.length?'请一并选择关联字段，或取消该组。第 '+missing.join(' / '):errors.length?'第 '+errors.join('、')+' 条有空白拟写值，请取消该字段或补充。':approve&&Object.keys(notes).length?'第 '+Object.keys(notes).join('、')+' 条有修改意见，请先用“仅提修改”，或直接改好字段后清空意见。':'';
+ if(issue){$('error').textContent=issue;$('error').scrollIntoView({block:'center'});return}
+ const reply={batch:p.batch,action:approve?'确认写入所选':'仅反馈，勿写入',selected};
+ if(!approve)Object.assign(reply,{notes,edits});
+ $('action').textContent=approve?'确认所选的 '+Object.keys(selected).length+' 条更新':'反馈修改意见';
+ $('guide').textContent=approve?'包含所有分组的勾选项。复制或下载后发回对话才授权写入。未勾选的字段不变。':'请把反馈发回对话。助手会按意见重新出稿，本次不写入。';
+ $('out').value=JSON.stringify(reply,null,2);$('result').textContent='';$('dialog').showModal()
+}
+$('copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('out').value);ok=true}catch{ $('raw').open=true;$('out').focus();$('out').select();try{ok=document.execCommand('copy')}catch{}}
+ $('result').textContent=ok?'已复制，请粘贴到对话并发送。':'已选中反馈文字，请按 ⌘C 或 Ctrl+C 复制。'};
+$('save').onclick=()=>{const a=elem('a');a.href=URL.createObjectURL(new Blob([$('out').value],{type:'application/json'}));a.download='台账反馈 '+p.batch+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);$('result').textContent='请将下载的反馈文件发回对话。'};
+$('back').onclick=()=>$('dialog').close();$('approve').onclick=()=>preview(true);$('feedback').onclick=()=>preview(false);
+$('date').textContent=p.date+'   /   批次 '+p.batch+'   ·   离线预览';
+$('headline').textContent=p.summary;$('coverage').textContent=p.coverage;
+$('desc').textContent='逐条勾选或直接改文案。橙色字段默认不选。核对后将反馈发回对话，网页不会写入原表。';
+$('groups').add(new Option('全部记录 · '+items.length,''));[...new Set(items.map(a=>a.group))].forEach(g=>$('groups').add(new Option(g+' · '+items.filter(a=>a.group===g).length,g)));
+$('query').oninput=draw;$('groups').onchange=draw;$('mobile').onchange=()=>openRow(+$('mobile').value);
+$('pending').onclick=()=>{only=!only;$('pending').classList.toggle('picked',only);draw()};
+$('all').onclick=()=>batch(filtered(),true);$('none').onclick=()=>batch(filtered(),false);
+$('restore').onclick=()=>{if(confirm('恢复所有记录的初始建议并清除本页编辑？')){state=initial();persist();draw()}};
+window.onresize=()=>document.querySelectorAll('#detail .field textarea').forEach(size);draw();persist();
+</script></html>

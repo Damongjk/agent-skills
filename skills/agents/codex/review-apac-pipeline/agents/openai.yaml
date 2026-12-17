@@ -1,0 +1,4 @@
+interface:
+  display_name: "亚太商机与接待审核"
+  short_description: "核对项目进展和接待，生成逐字段可编辑的审核页，确认后更新台账"
+  default_prompt: "使用 $review-apac-pipeline 核对本周亚太商机和接待，先给我离线审核页。"
