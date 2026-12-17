@@ -4,11 +4,11 @@
 
 | 来源 | 保留到私有云流程的内容 | 落点 |
 | --- | --- | --- |
-| lark-base | 资源先解析；record_id 是稳定对象 ID、展示字段不唯一；字段类型先读、Lookup/公式只读、分页和批量逐项检查 | CRM、货架及 MCP 参考 |
+| lark-base | 资源先解析；record_id 是稳定对象 ID、展示字段不唯一；字段类型先读、Lookup/公式只读、分页和批量逐项检查 | 货架及 MCP 参考 |
 | lark-doc / lark-drive / lark-wiki | 分清包装节点和真实目标、Docx 正文与存储文件；用返回 URL，不猜 token；先读后改、回读验证 | 云文档、货架、平台兼容 |
 | lark-sheets | 用 sheet_id 而非工作表名；二维区域值、写入计数与回读 | 平台兼容 |
-| lark-task / lark-calendar | 明确任务/审批/会议语义；时间换算显式指定用户时区；不依赖容器默认时区 | CRM 日期及下述通用约束 |
-| lark-contact / lark-shared | 人员与身份命名空间不能混用；scope、资源权限、身份错误分别处理 | CRM、架构、平台错误解释 |
+| lark-task / lark-calendar | 明确任务/审批/会议语义；时间换算显式指定用户时区；不依赖容器默认时区 | 日期及下述通用约束 |
+| lark-contact / lark-shared | 人员与身份命名空间不能混用；scope、资源权限、身份错误分别处理 | 架构、平台错误解释 |
 | lark-markdown | 云空间 .md 与在线文档不同；永久权限/参数错误不盲目重试 | 云文档、平台兼容 |
 | lark-openapi-explorer | 先确认现有能力不足，再在独立维护任务中依据原始接口文档补能力 | MCP 维护边界 |
 | lark-conventions | 先读后改、同一终稿增量维护、创建位置、返回真实链接 | 云文档；剔除默认 IM 通知与 CLI 入口 |
