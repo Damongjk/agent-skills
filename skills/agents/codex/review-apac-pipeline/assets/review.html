@@ -94,10 +94,10 @@ function modified(i){
 function toggleReview(i){
  const ids=filtered(),pos=ids.indexOf(i);
  state[i].reviewed=!done(i);persist();
- if(todo&&done(i)){
-  const next=ids[pos+1]??ids[0];
-  if(next!==i){openRow(next);return}
-  draw();$('detail').scrollIntoView({block:'start'});return
+ if(done(i)){
+  const next=ids.slice(pos+1).find(j=>!done(j))??ids.slice(0,pos).find(j=>!done(j));
+  if(next!==undefined){openRow(next);return}
+  if(todo){draw();$('detail').scrollIntoView({block:'start'});return}
  }
  list();updateMarks()
 }
@@ -248,7 +248,7 @@ $('save').onclick=()=>{const a=elem('a');a.href=URL.createObjectURL(new Blob([$(
 $('back').onclick=()=>$('dialog').close();$('approve').onclick=()=>preview(true);$('feedback').onclick=()=>preview(false);
 $('date').textContent=p.date+'   /   批次 '+p.batch+'   ·   离线预览';
 $('headline').textContent=p.summary;$('coverage').textContent=p.coverage;
-$('desc').textContent='拟更新项默认全选。核对完点「确认已核对」，修改后该条回到待核对。分次核对时，写入预览仅含已核对的勾选项。页面不会写入原表。';
+$('desc').textContent='拟更新项默认全选。点「确认已核对」自动跳到当前列表中下一条待核对记录。修改后该条回到待核对。分次核对时，写入预览仅含已核对的勾选项。页面不会写入原表。';
 $('query').oninput=draw;$('groups').onchange=draw;$('mobile').onchange=()=>openRow(+$('mobile').value);
 function setTodo(on){todo=on;$('todo').classList.toggle('picked',on);$('todo').setAttribute('aria-pressed',on)}
 $('todo').onclick=()=>{setTodo(!todo);draw()};
