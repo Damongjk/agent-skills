@@ -83,6 +83,8 @@ def check(plan, reply, live):
         require(key not in seen, '重复条目')
         seen.add(key)
         require(x['table']==table, '条目与反馈表不符')
+        if reply.get('scope')=='已核对':
+            require(int(key) in reply['tables'][table].get('reviewed',[]), '待核对条目不在本次范围内')
         if 'titles' in reply['tables'][table]:
             require(reply['tables'][table]['titles'].get(key)==x['title'], '反馈标题不符')
         fields={k:[v,v,False] for k,v in x.get('extra',{}).items()} | x['fields']

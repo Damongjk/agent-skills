@@ -9,14 +9,24 @@
 button,select{min-height:42px}label{display:flex;align-items:center;gap:7px;min-height:48px;flex:1;padding:5px;border-radius:7px}label:hover{background:#edf7f6}input[type=checkbox]{flex:none;width:26px;height:26px;margin:0 3px 0 0}.field select,.multi summary{display:block;width:100%;min-height:46px;background:#f5fcf9;border:1px solid #abd3ca;border-radius:7px;padding:10px}.multi summary:after{content:' ▾';color:var(--a)}.choices{max-height:240px;overflow:auto}.more>summary{padding:15px 20px;font-weight:600;background:#f0f6f8}
 #reviewTabs{margin-top:10px}#reviewTabs button{flex:1}h3{color:var(--a);background:#e8f5f3;padding:9px 10px}#selected{max-height:44vh}#selected div{padding:10px;overflow-wrap:anywhere}#selected small{white-space:pre-line}#selected section+section{margin-top:18px}#selected h3{position:sticky;top:0}.compare>*{min-width:0}.off label{color:#687681}.reset{padding:5px 8px}#guide{margin-top:8px}
 @media(max-width:540px){.field .line{gap:3px}.field label{font-size:13px;flex-wrap:wrap}.field .tag{font-size:11px}.row{gap:6px}#count{width:100%}nav select{max-width:100%}#tabs button{padding:6px}.grid>div{min-width:0}.reset{padding:4px}.field select{font-size:16px}}
+
+#tracking{margin:14px 0 0;gap:8px}#tracking progress{accent-color:var(--a);width:130px;max-width:32vw}
+#tracking button{font-size:13px;padding:6px 10px}#tracking small{flex:1;min-width:170px}
+#tabs button small{display:block;color:inherit;font-weight:400}
+.mark{min-width:148px;min-height:46px;margin-left:auto}.mark.picked{font-weight:600}
+.item .status{float:right;font-size:12px;font-weight:500;color:#59717f;background:#edf1f4;padding:2px 6px;border-radius:5px;margin-left:4px}
+.item .done{color:#026453;background:#d6f3e8}.item small{clear:both}
+#draft.warn{color:#9d4200;font-weight:600}.bottom .mark{margin:0}
+@media(max-width:640px){.mark{width:100%}.bottom .mark{order:3}#tracking small{flex-basis:100%}#tracking progress{flex:1;max-width:none}#query{flex-basis:50%}}
 </style>
 <main>
 <header><div><small id="date"></small><h1>亚太商机与接待审核</h1></div>
 <div class="row"><span class="count" id="count"></span><button id="feedback">仅提修改</button><button class="primary" id="approve">核对所选更新 →</button></div></header>
 <section class="summary"><b id="headline"></b><p id="desc"></p><details><summary>取材范围与待核事项</summary><div id="coverage"></div></details></section>
-<div id="tabs"></div><nav><select id="groups" aria-label="分组"></select><input type="search" id="query" placeholder="搜索客户、项目或字段"><button id="pending">仅看需判断</button><button id="all">全选筛选结果</button><button id="none">取消筛选结果</button></nav>
+<div class="row" id="tracking"><b id="progressText" aria-live="polite"></b><progress id="progress" aria-label="核对进度"></progress><small id="draft" role="status"></small><button id="backup">导出进度</button><button id="resume">导入进度</button><input id="loadDraft" type="file" accept=".json,application/json" hidden></div>
+<div id="tabs"></div><nav><select id="groups" aria-label="分组"></select><input type="search" id="query" placeholder="搜索客户、项目或字段"><button id="todo" aria-pressed="false">只看待核对</button><button id="pending">仅看需判断</button><button id="all">全选筛选结果</button><button id="none">取消筛选结果</button></nav>
 <div class="grid"><aside class="panel" id="index"></aside><div><select id="mobile" aria-label="选择记录"></select><article class="panel" id="detail"></article>
-<div id="error" role="alert"></div><footer class="line"><span class="hint" id="draft"></span><button id="restore">恢复本表初始选择与内容</button></footer></div></div>
+<div id="error" role="alert"></div><footer class="line"><small>单条确认仅记录核对进度，不会写入原表。</small><button id="restore">恢复本表初始选择与内容</button></footer></div></div>
 </main>
 <dialog id="dialog"><div class="line"><h2 id="action"></h2><button id="back">返回编辑</button></div><p class="hint" id="guide"></p><div class="row" id="reviewTabs"></div><div id="selected"></div>
 <details id="raw"><summary>查看回传数据（null 代表沿用页面建议）</summary><textarea id="out" readonly aria-label="反馈内容"></textarea></details><br><div class="row"><button class="primary" id="copy">复制反馈</button><button id="save">下载反馈文件</button></div><div id="result" role="status"></div></dialog>
@@ -26,40 +36,85 @@ const $=id=>document.getElementById(id), p=JSON.parse($('data').textContent), it
 function elem(tag,t,c){let e=document.createElement(tag);if(t!==undefined)e.textContent=t;if(c)e.className=c;return e}
 function button(t,fn,c){let e=elem('button',t,c);e.onclick=fn;return e}
 const keys=items.map((_,i)=>i),labels={商机:'商机表',接待:'接待与市场活动表'},tables=Object.keys(labels).filter(t=>items.some(a=>a.table===t));
-let tab=tables[0],current,only=false;
+let tab=tables[0],current,only=false,todo=false;
 const names=i=>Object.keys(items[i].fields), extra=i=>Object.keys(items[i].extra||{}), all=i=>[...names(i),...extra(i)], manual=i=>names(i).some(k=>items[i].fields[k][2]);
 const base=(i,k)=>items[i].fields[k]||[items[i].extra[k],items[i].extra[k]||'',false];
-function initial(){return keys.map(i=>({comment:items[i].comment||'',values:Object.fromEntries(all(i).map(k=>[k,{on:!items[i].excluded?.includes(k),text:base(i,k)[1]}]))}))}
+function initial(){return keys.map(i=>({reviewed:false,comment:items[i].comment||'',values:Object.fromEntries(all(i).map(k=>[k,{on:!items[i].excluded?.includes(k),text:base(i,k)[1]}]))}))}
+const validState=v=>Array.isArray(v)&&v.length===keys.length&&keys.every(i=>
+ typeof v[i]?.comment==='string'&&all(i).every(k=>typeof v[i]?.values?.[k]?.text==='string'&&typeof v[i].values[k].on==='boolean'));
 let state=initial();
-try{const v=JSON.parse(localStorage.getItem(storageKey));if(v?.length===state.length&&keys.every(i=>all(i).every(k=>typeof v[i]?.values?.[k]?.text==='string'&&typeof v[i].values[k].on==='boolean')))state=v}catch{}
+try{const v=JSON.parse(localStorage.getItem(storageKey));if(validState(v))state=v}catch{}
+const done=i=>state[i].reviewed===true, statusOf=i=>done(i)?'✓ 已核对':'待核对';
 const changed=i=>all(i).filter(k=>state[i].values[k].text!==base(i,k)[1]), diff=i=>all(i).filter(k=>state[i].values[k].text!==(base(i,k)[0]??'')), active=i=>diff(i).filter(k=>state[i].values[k].on);
 const inTable=t=>keys.filter(i=>items[i].table===t);
-const filtered=()=>inTable(tab).filter(i=>(!only||manual(i))&&(!$('groups').value||items[i].group===$('groups').value)&&JSON.stringify(items[i]).toLowerCase().includes($('query').value.trim().toLowerCase()));
-function switchTable(t){
+const filtered=()=>inTable(tab).filter(i=>(!todo||!done(i))&&(!only||manual(i))&&(!$('groups').value||items[i].group===$('groups').value)&&JSON.stringify(items[i]).toLowerCase().includes($('query').value.trim().toLowerCase()));
+function switchTable(t,resume=false){
  tab=t;current=undefined;only=false;$('pending').classList.remove('picked');$('query').value='';$('groups').replaceChildren();
  const ids=inTable(t);$('groups').add(new Option('全部'+t+' · '+ids.length,''));
  for(const g of new Set(ids.map(i=>items[i].group)))$('groups').add(new Option(g+' · '+ids.filter(i=>items[i].group===g).length,g));
+ if(resume)current=ids.find(i=>!done(i));
  draw()
 }
-function persist(){try{localStorage.setItem(storageKey,JSON.stringify(state));$('draft').textContent='选择与编辑已暂存在当前浏览器，尚未回传。'}catch{$('draft').textContent='本页无法暂存，请在关闭前复制或下载反馈。'}}
+function persist(){
+ const hint=$('draft');
+ try{
+  localStorage.setItem(storageKey,JSON.stringify(state));
+  hint.className='';hint.textContent='已暂存。下次用同一浏览器打开此文件可继续。'
+ }catch{hint.className='warn';hint.textContent='无法自动保存，关闭前请导出进度。'}
+}
+function updateMarks(){
+ if(current===undefined)return;
+ document.querySelectorAll('.mark').forEach(b=>{
+  b.textContent=done(current)?'✓ 已核对 · 撤销':'确认已核对';
+  b.className='mark '+(done(current)?'picked':'primary');
+  b.setAttribute('aria-pressed',done(current))
+ })
+}
+function modified(i){
+ state[i].reviewed=false;persist();list();updateMarks()
+}
+function toggleReview(i){
+ const ids=filtered(),pos=ids.indexOf(i);
+ state[i].reviewed=!done(i);persist();
+ if(todo&&done(i)){
+  const next=ids[pos+1]??ids[0];
+  if(next!==i){openRow(next);return}
+  draw();$('detail').scrollIntoView({block:'start'});return
+ }
+ list();updateMarks()
+}
+function markButton(i){return button('确认已核对',()=>toggleReview(i),'mark primary')}
 function counter(){
  const n=keys.filter(i=>active(i).length).length;
+ const reviewed=keys.filter(done).length;
+ $('progress').max=keys.length;$('progress').value=reviewed;
+ $('progressText').textContent='已核对 '+reviewed+' / '+keys.length+'　待核对 '+(keys.length-reviewed);
  $('count').textContent='已选 '+n+' 条 · '+keys.reduce((s,i)=>s+active(i).length,0)+' 项';
  $('approve').disabled=!n;
- $('tabs').replaceChildren(...tables.map(t=>{const ids=inTable(t),b=button(labels[t]+'  '+ids.filter(i=>active(i).length).length+' / '+ids.length,()=>switchTable(t),t===tab?'picked':'');b.setAttribute('aria-pressed',t===tab);return b}));
+ $('approve').textContent=reviewed?'预览已核对项 →':'核对所选更新 →';
+ $('tabs').replaceChildren(...tables.map(t=>{const ids=inTable(t),b=button(labels[t],()=>switchTable(t),t===tab?'picked':'');b.append(elem('small','已核对 '+ids.filter(done).length+' / '+ids.length+'　已选 '+ids.filter(i=>active(i).length).length+' 条'));b.setAttribute('aria-pressed',t===tab);return b}));
 }
 function openRow(i){current=i;draw();if(innerWidth<=820)$('mobile').scrollIntoView({block:'start'});else if($('detail').getBoundingClientRect().top<0)$('detail').scrollIntoView({block:'start'})}
 function list(){
  const ids=filtered();if(!ids.includes(current))current=ids[0];$('index').replaceChildren(); $('mobile').replaceChildren();
  ids.forEach(i=>{const a=items[i],n=active(i).length,b=button('',()=>openRow(i),'item'+(current===i?' picked':''));
  const label=String(i+1).padStart(2,'0'), txt=a.title;
- b.append(elem('span',label,'num'),document.createTextNode(txt),elem('small',a.group+' · '+n+'/'+diff(i).length+' 项'+(manual(i)?' · 需判断':'')+(changed(i).length?' · 已编辑':a.carried?.length?' · 沿用手改':'')));
- $('index').append(b);$('mobile').add(new Option(label+' '+txt+' ('+n+'/'+diff(i).length+')',String(i)))});
- if(current!==undefined)$('mobile').value=String(current);
+ b.append(elem('span',statusOf(i),'status'+(done(i)?' done':'')),elem('span',label,'num'),document.createTextNode(txt),elem('small',a.group+' · '+n+'/'+diff(i).length+' 项'+(manual(i)?' · 需判断':'')+(changed(i).length?' · 已编辑':a.carried?.length?' · 沿用手改':'')));
+ $('index').append(b);$('mobile').add(new Option(statusOf(i)+' · '+label+' '+txt+' ('+n+'/'+diff(i).length+')',String(i)))});
+ if(current!==undefined){
+  $('mobile').value=String(current);
+  const item=$('index').querySelector('.picked');
+  if(item&&item.offsetHeight){
+   const panel=$('index'),y=item.getBoundingClientRect().top-panel.getBoundingClientRect().top;
+   if(y<0)panel.scrollTop+=y;else if(y+item.offsetHeight>panel.clientHeight)panel.scrollTop+=y+item.offsetHeight-panel.clientHeight
+  }
+ }
  counter()
 }
 function size(a){a.style.height='auto';a.style.height=Math.max(45,a.scrollHeight+3)+'px'}
-function batch(ids,on){ids.forEach(i=>all(i).forEach(k=>state[i].values[k].on=on));persist();draw()}
+function batch(ids,on){ids.forEach(i=>diff(i).forEach(k=>{
+ const v=state[i].values[k];if(v.on!==on){v.on=on;state[i].reviewed=false}
+ }));persist();draw()}
 function editor(a,k,v,refresh){
  const spec=p.choices[a.table]?.[k];
  if(!spec){
@@ -83,7 +138,12 @@ function editor(a,k,v,refresh){
 }
 function draw(){
  $('error').textContent='';list(); const d=$('detail'),i=current;d.replaceChildren();
- if(i===undefined){d.append(elem('div','没有匹配的记录，请调整筛选。','head'));return}
+ if(i===undefined){
+  const complete=inTable(tab).every(done);
+  const empty=elem('div',complete&&todo?'✓ 本表已全部核对。':'没有匹配的记录，请调整筛选。','head');
+  if(todo)empty.append(' ',button('显示本表全部',()=>{setTodo(false);switchTable(tab)}));
+  d.append(empty);return
+ }
  const a=items[i],s=state[i],head=elem('div','','head'),line=elem('div','','line');
  line.append(elem('h2',String(i+1).padStart(2,'0')+'  '+a.title),elem('span',a.table+' · '+(a.create?'新增':'更新'),'tag'));
  head.append(line,elem('p',a.note,'hint'));d.append(head);
@@ -92,31 +152,36 @@ function draw(){
  if(extra(i).length)commands.append(button(a.table==='商机'?'调整优先级等选项 ↓':'调整地点 ↓',()=>{
   const more=d.querySelector('.more');more.open=true;more.scrollIntoView({block:'start'})
  }));
- head.append(commands);
+ commands.append(markButton(i));head.append(commands);
  function renderField(k,parent){
   const [old,target,ask]=base(i,k),v=s.values[k],field=elem('section','','field'),top=elem('div','','line'),label=elem('label'),box=elem('input'),hint=elem('span','','sub');
   box.type='checkbox';
   function sync(){const same=!diff(i).includes(k);box.disabled=same;box.checked=!same&&v.on;field.classList.toggle('off',!box.checked);hint.textContent=same?'未变化 · 不写入':box.checked?'已采纳 · 可编辑':'已取消 · 不写入'}
-  box.onchange=()=>{v.on=box.checked;sync();persist();list()};
+  box.onchange=()=>{v.on=box.checked;sync();modified(i)};
   label.append(box,elem('b',k));if(ask)label.append(elem('span','需判断','tag manual'));
   if(a.carried?.includes(k))label.append(elem('span','沿用手改','tag'));
-  top.append(label,button('还原本项',()=>{v.text=target;persist();draw()},'reset'));
+  top.append(label,button('还原本项',()=>{if(v.text!==target){v.text=target;modified(i);draw()}},'reset'));
   const cmp=elem('div','','compare'),left=elem('div'),right=elem('div');
   left.append(elem('span','原表','sub'),elem('div',old||'未填写','old'));
-  const area=editor(a,k,v,()=>{if(extra(i).includes(k))v.on=true;sync();persist();list()});
+  const area=editor(a,k,v,()=>{if(extra(i).includes(k))v.on=true;sync();modified(i)});
   sync();right.append(hint,area);cmp.append(left,right);field.append(top,cmp);parent.append(field);if(area.tagName==='TEXTAREA')size(area)
  }
  names(i).forEach(k=>renderField(k,d));
  if(extra(i).length){const more=elem('details','','more');more.append(elem('summary','其他选项 · '+extra(i).join('、')+'（按需调整）'));more.open=extra(i).some(k=>diff(i).includes(k));d.append(more);extra(i).forEach(k=>renderField(k,more))}
  const bot=elem('div','','bottom'),c=elem('textarea'),bar=elem('div','','line'),ids=filtered(),n=ids.indexOf(i);
- c.value=s.comment;c.placeholder='给助手的修改意见，填写后请用“仅提修改”';c.rows=2;c.oninput=()=>{s.comment=c.value;persist()};
+ c.value=s.comment;c.placeholder='给助手的修改意见，填写后请用“仅提修改”';c.rows=2;c.oninput=()=>{s.comment=c.value;modified(i)};
  const prev=button('← 上一条',()=>openRow(ids[n-1])),next=button('下一条 →',()=>openRow(ids[n+1]));
  prev.disabled=!n;next.disabled=n===ids.length-1;bar.style.marginTop='12px';
- bar.append(prev,elem('small','筛选结果 '+(n+1)+' / '+ids.length),next);
- bot.append(c,bar);d.append(bot);
+ bar.append(prev,markButton(i),next);
+ bot.append(c,bar);d.append(bot);updateMarks();
 }
 function preview(approve){
+ const partial=approve&&keys.some(done)&&keys.some(i=>!done(i));
+ if(partial&&!keys.some(i=>done(i)&&active(i).length)){
+  $('error').textContent='已核对的记录中没有勾选项。请检查勾选或继续核对。';$('error').scrollIntoView({block:'center'});return
+ }
  const reply={batch:p.batch,action:approve?'确认写入所选':'仅反馈，勿写入',tables:{}},errors=[];
+ if(approve&&keys.some(done))reply.scope='已核对';
  $('selected').replaceChildren();$('reviewTabs').replaceChildren();$('raw').open=false;let total=0;
  function show(t){
   for(const el of $('selected').children)el.hidden=el.dataset.table!==t;
@@ -125,8 +190,10 @@ function preview(approve){
  }
  for(const t of tables){
   const section=elem('section'),selected={},notes={},edits={},titles={};section.dataset.table=t;
-  reply.tables[t]=approve?{titles,selected}:{titles,selected,notes,edits};
+  const reviewed=inTable(t).filter(done).map(i=>i+1);
+  reply.tables[t]=approve?{titles,selected,reviewed}:{titles,selected,notes,edits,reviewed};
   for(const i of inTable(t)){
+   if(partial&&!done(i))continue;
    const a=items[i],s=state[i],id=i+1,fs=active(i),tag=labels[t]+' '+a.title,needed=a.required;
    if(s.comment.trim()){notes[id]=s.comment;errors.push(tag+' 有意见，请先仅提修改或清空意见。')}
    if(changed(i).length)edits[id]=Object.fromEntries(changed(i).map(k=>[k,s.values[k].text]));
@@ -138,7 +205,7 @@ function preview(approve){
    if(fs.length)selected[id]=Object.fromEntries(fs.map(k=>[k,s.values[k].text===base(i,k)[1]?null:s.values[k].text]));
    if(fs.length||(!approve&&(notes[id]||edits[id]))){
     titles[id]=a.title;
-    const row=elem('div',id+'  '+a.title);row.append(elem('small',fs.map(k=>k+(changed(i).includes(k)?'（已改）':'')).join('、')||'未选择写入'));
+    const row=elem('div',statusOf(i)+' · '+id+'  '+a.title);row.append(elem('small',fs.map(k=>k+(changed(i).includes(k)?'（已改）':'')).join('、')||'未选择写入'));
     if(notes[id])row.append(elem('small','意见　'+notes[id]));section.append(row)
    }
   }
@@ -146,10 +213,10 @@ function preview(approve){
   if(!section.childElementCount)section.append(elem('div','本表未选择任何更新。'));
   $('selected').append(section)
  }
- show(tab);
+ show(approve&&!Object.keys(reply.tables[tab].selected).length?tables.find(t=>Object.keys(reply.tables[t].selected).length)||tab:tab);
  if(approve&&errors.length){$('error').textContent=errors.join('　');$('error').scrollIntoView({block:'center'});return}
  $('action').textContent=approve?'核对所选的 '+total+' 条更新':'反馈修改意见';
- $('guide').textContent=(approve?'发回确认后仅处理勾选项。':'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。可切换查看，复制或下载包含两表。';
+ $('guide').textContent=(approve?(partial?'本次仅含已核对的勾选项，待核对记录已排除。':keys.some(done)?'发回确认后仅处理勾选项。':'尚未逐条核对。当前包含全部勾选项，请核对后再发回。'):'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。可切换查看，复制或下载包含两表。';
  $('out').value=JSON.stringify(reply,null,2);$('result').textContent='';$('dialog').showModal()
 }
 $('copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('out').value);ok=true}catch{ $('raw').open=true;$('out').focus();$('out').select();try{ok=document.execCommand('copy')}catch{}}
@@ -158,10 +225,31 @@ $('save').onclick=()=>{const a=elem('a');a.href=URL.createObjectURL(new Blob([$(
 $('back').onclick=()=>$('dialog').close();$('approve').onclick=()=>preview(true);$('feedback').onclick=()=>preview(false);
 $('date').textContent=p.date+'   /   批次 '+p.batch+'   ·   离线预览';
 $('headline').textContent=p.summary;$('coverage').textContent=p.coverage;
-$('desc').textContent='拟更新项默认全选，点击勾选框或字段名即可取消。橙色项请重点核对。两表分别显示，页面不会写入原表。';
+$('desc').textContent='拟更新项默认全选。核对完点「确认已核对」，修改后该条回到待核对。分次核对时，写入预览仅含已核对的勾选项。页面不会写入原表。';
 $('query').oninput=draw;$('groups').onchange=draw;$('mobile').onchange=()=>openRow(+$('mobile').value);
+function setTodo(on){todo=on;$('todo').classList.toggle('picked',on);$('todo').setAttribute('aria-pressed',on)}
+$('todo').onclick=()=>{setTodo(!todo);draw()};
 $('pending').onclick=()=>{only=!only;$('pending').classList.toggle('picked',only);draw()};
 $('all').onclick=()=>batch(filtered(),true);$('none').onclick=()=>batch(filtered(),false);
-$('restore').onclick=()=>{if(confirm('恢复当前表初始内容和勾选？另一张表不变。')){const fresh=initial();inTable(tab).forEach(i=>state[i]=fresh[i]);persist();draw()}};
-window.onresize=()=>document.querySelectorAll('#detail .field textarea').forEach(size);switchTable(tab);persist();
+$('restore').onclick=()=>{if(confirm('恢复当前表初始内容和勾选，并清除本表核对标记？另一张表不变。')){const fresh=initial();inTable(tab).forEach(i=>state[i]=fresh[i]);persist();draw()}};
+$('backup').onclick=()=>{
+ const a=elem('a'),data={batch:p.batch,kind:'核对进度',state};
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+ a.download='台账核对进度 '+p.batch+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)
+};
+function restoreDraft(data){
+ if(data?.batch!==p.batch||data.kind!=='核对进度'||!validState(data.state))throw Error('进度文件与本批不匹配');
+ if(!confirm('用备份恢复两表的勾选、编辑和核对进度？当前页面的进度将被替换。'))return;
+ state=data.state;persist();setTodo(false);resumeFirst()
+}
+$('resume').onclick=()=>$('loadDraft').click();
+$('loadDraft').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';
+ try{restoreDraft(JSON.parse(await file.text()))}catch{alert('无法恢复，请选择本批导出的核对进度文件。')}
+};
+function resumeFirst(){
+ const next=keys.find(i=>!done(i));
+ switchTable(items[next]?.table||tables[0],true)
+}
+window.onresize=()=>document.querySelectorAll('#detail .field textarea').forEach(size);resumeFirst();persist();
 </script></html>
