@@ -1,11 +1,11 @@
 ---
 name: feishu-doc-quality
-description: 创建、优化或增量更新 i讯飞私有云文档的结构、标题、表格与协作质量，按当前 ifeishu MCP 能力执行并回读验证；不使用 Lark 公有云 CLI，不负责 CRM 或货架记录维护。
+description: 创建、优化或增量更新 i讯飞私有云文档的结构、标题、表格与协作质量，按当前 ixunfei MCP 能力执行并回读验证；不使用 Lark 公有云 CLI，不负责 CRM 或货架记录维护。
 ---
 
 # i讯飞云文档质量与协作
 
-所有平台操作只通过当前连接的 ifeishu MCP。首次批量操作先读 `ifeishu_conventions`；收到任何资源链接先 `ifeishu_inspect`，按返回类型进入文档、表格或 Base 工具。认证由 MCP 管理，不复制 token、应用密钥或个人 ID 进技能。
+所有平台操作只通过当前连接的 ixunfei MCP。首次批量操作先读 `ixunfei_conventions`；收到任何资源链接先 `ixunfei_inspect`，按返回类型进入文档、表格或 Base 工具。认证由 MCP 管理，不复制 token、应用密钥或个人 ID 进技能。
 
 ## 结构与排版
 
@@ -18,7 +18,7 @@ description: 创建、优化或增量更新 i讯飞私有云文档的结构、�
 
 新建仅在用户要新文档时执行，默认使用 MCP 内置的 From My Agent 目录；指定目录或 Wiki 空间时使用已确认坐标，不把正文文档 token 当文件夹 token。
 
-每轮更新前 `ifeishu_doc_read` 取得最新内容，保护用户手改。优先 append/insert_before/insert_after/replace_range；按标题定位要用真实、可消歧标题，不猜标题级别或把同名章节混淆。工具会校验标题，但仍须对照最新内容。overwrite 仅在任务明确需要、范围清楚时使用，不因局部更新失败就全文覆盖。
+每轮更新前 `ixunfei_doc_read` 取得最新内容，保护用户手改。优先 append/insert_before/insert_after/replace_range；按标题定位要用真实、可消歧标题，不猜标题级别或把同名章节混淆。工具会校验标题，但仍须对照最新内容。overwrite 仅在任务明确需要、范围清楚时使用，不因局部更新失败就全文覆盖。
 
 写入后回读受影响内容，核对目标章节和未改区域。若失败且可能已送达，先读现状再决定重试；不要重复追加或创建。多轮迭代维护同一终稿链接；备选稿与过程材料可留在本地，避免每轮新建云文档。
 

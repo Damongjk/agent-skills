@@ -1,6 +1,6 @@
 # 设备接入
 
-优先读取当前设备的 MCP 配置。Codex 通常使用 `~/.codex/config.toml` 的 `[mcp_servers.ifeishu]`。已配置的服务项目即使位于旧应用目录中，也不能仅凭目录名将其当成残留清理。
+优先读取当前设备的 MCP 配置。Codex 通常使用 `~/.codex/config.toml` 的 `[mcp_servers.ixunfei]`。已配置的服务项目即使位于旧应用目录中，也不能仅凭目录名将其当成残留清理。
 
 旧运行环境 `~/AppData/Local/hermes/hermes-agent/venv/Scripts/python.exe` 仍可能承载 MCP 依赖。先读取实际配置核实，不把系统 Python 或另一托管环境当成可直接替换。WorkBuddy/AStudio 使用各自当前 MCP 配置，避免复制凭据到 Agent 文件。
 

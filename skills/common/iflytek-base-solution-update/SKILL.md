@@ -5,7 +5,7 @@ description: 维护 i讯飞星火国际货架的产品、方案、服务与案�
 
 # 星火国际货架维护
 
-平台操作仅走 ifeishu MCP。先检查本次工具签名，不把历史能力缺口写成永久限制；首次批量操作先 conventions，用户给的新链接先 inspect。
+平台操作仅走 ixunfei MCP。先检查本次工具签名，不把历史能力缺口写成永久限制；首次批量操作先 conventions，用户给的新链接先 inspect。
 
 ## 入口与范围
 
