@@ -1,6 +1,6 @@
 interface:
   display_name: iFLYTEK 工作周报
-  short_description: 汇总实际工作交本人审核，确认后核对周期、提交并核验回执
+  short_description: 起草周报，确认后提交，按真实回执滚动复盘近四周采纳率
   default_prompt: 使用 $draft-iflytek-weekly-report 生成这周的周报。
 policy:
   products:
