@@ -18,15 +18,27 @@ button,select{min-height:42px}label{display:flex;align-items:center;gap:7px;min-
 .item .done{color:#026453;background:#d6f3e8}.item small{clear:both}
 #draft.warn{color:#9d4200;font-weight:600}.bottom .mark{margin:0}
 @media(max-width:640px){.mark{width:100%}.bottom .mark{order:3}#tracking small{flex-basis:100%}#tracking progress{flex:1;max-width:none}#query{flex-basis:50%}}
+[hidden]{display:none!important}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:10px 0 4px}
+.legend span{font-weight:600;color:#fff}.legend span:first-child{color:#9be6d5}
+.decision{font-size:13px;line-height:1.5;font-weight:600;color:#006257;background:#e2f5ee;border-radius:6px;padding:4px 9px}
+.off .decision{color:#465b6b;background:#e8edf2}
+.field .line label{padding:7px;flex-wrap:wrap;min-width:0}
+.field .line label b{overflow-wrap:anywhere}
+.field.off .old{background:#edf2f6;color:#183246;box-shadow:inset 3px 0 #60798c}
+#selected .keep{color:#516477;white-space:pre-wrap}#selected .write{color:#006257;font-weight:550}
+#selected details{margin:4px 0}#selected .value{white-space:pre-wrap;font-size:13px;margin:4px 0 10px}
+#selected .value strong{display:block;font-size:12px;color:#536677}
+#count{font-variant-numeric:tabular-nums}#guide{margin:8px 0}
 </style>
 <main>
 <header><div><small id="date"></small><h1>亚太商机与接待审核</h1></div>
 <div class="row"><span class="count" id="count"></span><button id="feedback">仅提修改</button><button class="primary" id="approve">核对所选更新 →</button></div></header>
-<section class="summary"><b id="headline"></b><p id="desc"></p><details><summary>取材范围与待核事项</summary><div id="coverage"></div></details></section>
+<section class="summary"><b id="headline"></b><div class="legend"><span>☑ 勾选　拟更新</span><span>☐ 不勾选　保留原值</span><span>✓ 已核对　只记录进度</span></div><p id="desc"></p><details><summary>取材范围与待核事项</summary><div id="coverage"></div></details></section>
 <div class="row" id="tracking"><b id="progressText" aria-live="polite"></b><progress id="progress" aria-label="核对进度"></progress><small id="draft" role="status"></small><button id="backup">导出进度</button><button id="resume">导入进度</button><input id="loadDraft" type="file" accept=".json,application/json" hidden></div>
-<div id="tabs"></div><nav><select id="groups" aria-label="分组"></select><input type="search" id="query" placeholder="搜索客户、项目或字段"><button id="todo" aria-pressed="false">只看待核对</button><button id="pending">仅看需判断</button><button id="all">全选筛选结果</button><button id="none">取消筛选结果</button></nav>
+<div id="tabs"></div><nav><select id="groups" aria-label="分组"></select><input type="search" id="query" placeholder="搜索客户、项目或字段"><button id="todo" aria-pressed="false">只看待核对</button><button id="pending">仅看需判断</button><button id="all">全选筛选结果</button><button id="none">取消勾选筛选结果</button></nav>
 <div class="grid"><aside class="panel" id="index"></aside><div><select id="mobile" aria-label="选择记录"></select><article class="panel" id="detail"></article>
-<div id="error" role="alert"></div><footer class="line"><small>单条确认仅记录核对进度，不会写入原表。</small><button id="restore">恢复本表初始选择与内容</button></footer></div></div>
+<div id="error" role="alert"></div><footer class="line"><small>此页仅供审核。请在对话中明确授权后再写入。</small><button id="restore">恢复本表初始选择与内容</button></footer></div></div>
 </main>
 <dialog id="dialog"><div class="line"><h2 id="action"></h2><button id="back">返回编辑</button></div><p class="hint" id="guide"></p><div class="row" id="reviewTabs"></div><div id="selected"></div>
 <details id="raw"><summary>查看回传数据（null 代表沿用页面建议）</summary><textarea id="out" readonly aria-label="反馈内容"></textarea></details><br><div class="row"><button class="primary" id="copy">复制反馈</button><button id="save">下载反馈文件</button></div><div id="result" role="status"></div></dialog>
@@ -64,6 +76,8 @@ try{
 }catch{}
 const done=i=>state[i].reviewed===true, statusOf=i=>done(i)?'✓ 已核对':'待核对';
 const changed=i=>all(i).filter(k=>state[i].values[k].text!==base(i,k)[1]), diff=i=>all(i).filter(k=>state[i].values[k].text!==(base(i,k)[0]??'')), active=i=>diff(i).filter(k=>state[i].values[k].on);
+const kept=i=>diff(i).filter(k=>!state[i].values[k].on);
+const keepText=i=>items[i].create?(active(i).length?'不填':'不新增'):'保留原值';
 const inTable=t=>keys.filter(i=>items[i].table===t);
 const filtered=()=>inTable(tab).filter(i=>(!todo||!done(i))&&(!only||manual(i))&&(!$('groups').value||items[i].group===$('groups').value)&&JSON.stringify(items[i]).toLowerCase().includes($('query').value.trim().toLowerCase()));
 function switchTable(t,resume=false){
@@ -83,7 +97,7 @@ function persist(){
 function updateMarks(){
  if(current===undefined)return;
  document.querySelectorAll('.mark').forEach(b=>{
-  b.textContent=done(current)?'✓ 已核对 · 撤销':'确认已核对';
+  b.textContent=done(current)?'✓ 已核对 · 撤销':active(current).length?'标记已核对':'标记已核对 · '+keepText(current);
   b.className='mark '+(done(current)?'picked':'primary');
   b.setAttribute('aria-pressed',done(current))
  })
@@ -103,21 +117,22 @@ function toggleReview(i){
 }
 function markButton(i){return button('确认已核对',()=>toggleReview(i),'mark primary')}
 function counter(){
- const n=keys.filter(i=>active(i).length).length;
+
  const reviewed=keys.filter(done).length;
  $('progress').max=keys.length;$('progress').value=reviewed;
  $('progressText').textContent='已核对 '+reviewed+' / '+keys.length+'　待核对 '+(keys.length-reviewed);
- $('count').textContent='已选 '+n+' 条 · '+keys.reduce((s,i)=>s+active(i).length,0)+' 项';
- $('approve').disabled=!n;
- $('approve').textContent=reviewed?'预览已核对项 →':'预览整批勾选项 →';
- $('tabs').replaceChildren(...tables.map(t=>{const ids=inTable(t),b=button(labels[t],()=>switchTable(t),t===tab?'picked':'');b.append(elem('small','已核对 '+ids.filter(done).length+' / '+ids.length+'　已选 '+ids.filter(i=>active(i).length).length+' 条'));b.setAttribute('aria-pressed',t===tab);return b}));
+ const scope=reviewed?keys.filter(done):keys;
+ const count=fn=>scope.reduce((s,i)=>s+fn(i).length,0);
+ $('count').textContent=(reviewed?'已核对范围':'整批')+' · 拟更新 '+count(active)+' 项 · 不写入 '+count(kept)+' 项';
+ $('approve').textContent=reviewed?'预览已核对结果 →':'预览整批选择 →';
+ $('tabs').replaceChildren(...tables.map(t=>{const ids=inTable(t),b=button(labels[t],()=>switchTable(t),t===tab?'picked':'');b.append(elem('small','已核对 '+ids.filter(done).length+' / '+ids.length+'　勾选 '+ids.reduce((n,i)=>n+active(i).length,0)+' 项 · 未选 '+ids.reduce((n,i)=>n+kept(i).length,0)+' 项'));b.setAttribute('aria-pressed',t===tab);return b}));
 }
 function openRow(i){current=i;draw();if(innerWidth<=820)$('mobile').scrollIntoView({block:'start'});else if($('detail').getBoundingClientRect().top<0)$('detail').scrollIntoView({block:'start'})}
 function list(){
  const ids=filtered();if(!ids.includes(current))current=ids[0];$('index').replaceChildren(); $('mobile').replaceChildren();
  ids.forEach(i=>{const a=items[i],n=active(i).length,b=button('',()=>openRow(i),'item'+(current===i?' picked':''));
  const label=String(i+1).padStart(2,'0'), txt=a.title;
- b.append(elem('span',statusOf(i),'status'+(done(i)?' done':'')),elem('span',label,'num'),document.createTextNode(txt),elem('small',a.group+' · '+n+'/'+diff(i).length+' 项'+(manual(i)?' · 需判断':'')+(changed(i).length?' · 已编辑':a.carried?.length?' · 沿用手改':'')));
+ b.append(elem('span',statusOf(i),'status'+(done(i)?' done':'')),elem('span',label,'num'),document.createTextNode(txt),elem('small',a.group+' · '+(n?'拟更新 '+n+' 项':keepText(i))+(n&&kept(i).length?' · 未选 '+kept(i).length+' 项':'')+(manual(i)?' · 需判断':'')+(changed(i).length?' · 已编辑':a.carried?.length?' · 沿用手改':'')));
  $('index').append(b);$('mobile').add(new Option(statusOf(i)+' · '+label+' '+txt+' ('+n+'/'+diff(i).length+')',String(i)))});
  if(current!==undefined){
   $('mobile').value=String(current);
@@ -170,7 +185,7 @@ function draw(){
  line.append(elem('h2',String(i+1).padStart(2,'0')+'  '+a.title),elem('span',a.table+' · '+(a.create?'新增':'更新'),'tag'));
  head.append(line,elem('p',a.note,'hint'));d.append(head);
  const commands=elem('div','','row');commands.style.marginTop='10px';
- commands.append(button('全选本条',()=>batch([i],true)),button('取消本条',()=>batch([i],false)));
+ commands.append(button('全选本条',()=>batch([i],true)),button(a.create?'本条不新增':'本条保留原值',()=>batch([i],false)));
  if(extra(i).length)commands.append(button(a.table==='商机'?'调整优先级等选项 ↓':'调整地点 ↓',()=>{
   const more=d.querySelector('.more');more.open=true;more.scrollIntoView({block:'start'})
  }));
@@ -178,14 +193,20 @@ function draw(){
  function renderField(k,parent){
   const [old,target,ask]=base(i,k),v=s.values[k],field=elem('section','','field'),top=elem('div','','line'),label=elem('label'),box=elem('input'),hint=elem('span','','sub');
   box.type='checkbox';
-  function sync(){const same=!diff(i).includes(k);box.disabled=same;box.checked=!same&&v.on;field.classList.toggle('off',!box.checked);hint.textContent=same?'未变化 · 不写入':box.checked?'已采纳 · 可编辑':'已取消 · 不写入'}
+  const decision=elem('span','','decision');decision.setAttribute('aria-live','polite');
+  function sync(){
+   const same=!diff(i).includes(k);
+   box.disabled=same;box.checked=!same&&v.on;field.classList.toggle('off',!box.checked);
+   decision.textContent=same?'无变化':box.checked?(a.create?'拟新增':'拟更新'):(a.create?'不填写':'保留原值');
+   hint.textContent=same?'与原表相同，不写入':box.checked?(target===''&&v.text===''?'拟清空原值':'拟写入内容 · 可修改'):'未勾选，编辑内容不会写入';
+  }
   box.onchange=()=>{v.on=box.checked;sync();modified(i)};
-  label.append(box,elem('b',k));if(ask)label.append(elem('span','需判断','tag manual'));
+  label.append(box,elem('b',k),decision);if(ask)label.append(elem('span','需判断','tag manual'));
   if(a.carried?.includes(k))label.append(elem('span','沿用手改','tag'));
   top.append(label,button('还原本项',()=>{if(v.text!==target){v.text=target;modified(i);draw()}},'reset'));
   const cmp=elem('div','','compare'),left=elem('div'),right=elem('div');
   left.append(elem('span','原表','sub'),elem('div',old||'未填写','old'));
-  const area=editor(a,k,v,()=>{if(extra(i).includes(k))v.on=true;sync();modified(i)});
+  const area=editor(a,k,v,()=>{sync();modified(i)});
   sync();right.append(hint,area);cmp.append(left,right);field.append(top,cmp);parent.append(field);if(area.tagName==='TEXTAREA'&&k!==monthField)size(area)
  }
  names(i).forEach(k=>renderField(k,d));
@@ -199,9 +220,7 @@ function draw(){
 }
 function preview(approve){
  const partial=approve&&keys.some(done)&&keys.some(i=>!done(i));
- if(partial&&!keys.some(i=>done(i)&&active(i).length)){
-  $('error').textContent='已核对的记录中没有勾选项。请检查勾选或继续核对。';$('error').scrollIntoView({block:'center'});return
- }
+
  const reply={batch:p.batch,action:approve?'确认写入所选':'仅反馈，勿写入',tables:{}},errors=[];
  if(approve)reply.scope=keys.some(done)?'已核对':'整批勾选';
  $('selected').replaceChildren();$('reviewTabs').replaceChildren();$('raw').open=false;let total=0;
@@ -215,7 +234,9 @@ function preview(approve){
   const reviewed=inTable(t).filter(done).map(i=>i+1);
   reply.tables[t]=approve?{titles,selected,reviewed}:{titles,selected,notes,edits,reviewed};
   for(const i of inTable(t)){
-   if(partial&&!done(i))continue;
+   if(partial&&!done(i)){
+    section.append(elem('div',items[i].title+' · 待核对，本次不处理','keep'));continue
+   }
    const a=items[i],s=state[i],id=i+1,fs=active(i),tag=labels[t]+' '+a.title,needed=a.required;
    if(s.comment.trim()){notes[id]=s.comment;errors.push(tag+' 有意见，请先仅提修改或清空意见。')}
    if(changed(i).length)edits[id]=Object.fromEntries(changed(i).map(k=>[k,s.values[k].text]));
@@ -226,9 +247,15 @@ function preview(approve){
    if(fs.includes('商机阶段')&&closed&&a.stage!=='关闭'&&a.stage!=='输单'&&!fs.includes('备注'))errors.push(tag+' 请在意见中补充关闭原因，先提修改。');
    if(fs.includes(g)&&(closed?s.values[g].text.includes('[下一步]'):!/^\[下一步\] .+/.test(s.values[g].text)||s.values[g].text.split('[下一步]').length!==2))errors.push(tag+' 已关闭仅留历史，在跟只保留一条置顶计划。');
    if(fs.length)selected[id]=Object.fromEntries(fs.map(k=>[k,s.values[k].text===base(i,k)[1]?null:s.values[k].text]));
-   if(fs.length||(!approve&&(notes[id]||edits[id]||done(i)))){
+   if(approve||fs.length||notes[id]||edits[id]||done(i)){
     titles[id]=a.title;
-    const row=elem('div',statusOf(i)+' · '+id+'  '+a.title);row.append(elem('small',fs.map(k=>k+(changed(i).includes(k)?'（已改）':'')).join('、')||'未选择写入'));
+    const row=elem('div',statusOf(i)+' · '+id+'  '+a.title);for(const k of fs){
+     const detail=elem('details'),val=elem('p','','value');
+     detail.append(elem('summary','拟写入 · '+k+(changed(i).includes(k)?'（已改）':''),'write'));
+     val.append(elem('strong','原值'),base(i,k)[0]||'未填写',elem('strong','拟写入'),s.values[k].text||'清空原值');
+     detail.append(val);row.append(detail)
+    }
+    if(kept(i).length||!fs.length)row.append(elem('small',keepText(i)+(kept(i).length?' · '+kept(i).join('、'):''),'keep'));
     if(notes[id])row.append(elem('small','意见　'+notes[id]));section.append(row)
    }
   }
@@ -236,10 +263,12 @@ function preview(approve){
   if(!section.childElementCount)section.append(elem('div','本表未选择任何更新。'));
   $('selected').append(section)
  }
- show(approve&&!Object.keys(reply.tables[tab].selected).length?tables.find(t=>Object.keys(reply.tables[t].selected).length)||tab:tab);
+ show(tab);
  if(approve&&errors.length){$('error').textContent=errors.join('　');$('error').scrollIntoView({block:'center'});return}
- $('action').textContent=approve?'核对所选的 '+total+' 条更新':'反馈修改意见';
- $('guide').textContent=(approve?(partial?'本次仅含已核对的勾选项，待核对记录已排除。':keys.some(done)?'发回确认后仅处理勾选项。':'尚未逐条核对。当前包含全部勾选项，请核对后再发回。'):'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。可切换查看。'+(approve?'请在对话中说明更新范围。复制或下载不会写入原表。':'反馈仅用于修订，不授权写入。');
+ if(approve&&!total)reply.action='仅反馈，勿写入';
+ $('action').textContent=approve?(total?'拟更新 '+total+' 条记录':'本次无写入项'):'反馈修改意见';
+ $('guide').textContent=(approve?(partial?'本次仅含已核对的勾选项，待核对记录已排除。':keys.some(done)?'发回确认后仅处理勾选项。':'尚未逐条核对。当前包含全部勾选项，请核对后再发回。'):'仅反馈，不写入。')+tables.map(t=>labels[t]+' '+Object.keys(reply.tables[t].selected).length+' 条').join('，')+'。未勾选的字段保留原值，新增时留空。'+(approve?'请在对话中说明更新范围。复制或下载不会写入原表。':'反馈仅用于修订，不授权写入。');
+ if(approve&&!total)$('guide').textContent='本次没有选中需要写入的字段。原记录保持不变，不新增记录。可返回编辑或复制核对结果。';
  $('out').value=JSON.stringify(reply,null,2);$('result').textContent='';$('dialog').showModal()
 }
 $('copy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText($('out').value);ok=true}catch{ $('raw').open=true;$('out').focus();$('out').select();try{ok=document.execCommand('copy')}catch{}}
@@ -248,7 +277,7 @@ $('save').onclick=()=>{const a=elem('a');a.href=URL.createObjectURL(new Blob([$(
 $('back').onclick=()=>$('dialog').close();$('approve').onclick=()=>preview(true);$('feedback').onclick=()=>preview(false);
 $('date').textContent=p.date+'   /   批次 '+p.batch+'   ·   离线预览';
 $('headline').textContent=p.summary;$('coverage').textContent=p.coverage;
-$('desc').textContent='拟更新项默认全选。点「确认已核对」自动跳到当前列表中下一条待核对记录。修改后该条回到待核对。分次核对时，写入预览仅含已核对的勾选项。页面不会写入原表。';
+$('desc').textContent='有变化的字段默认勾选。新增记录未选的字段不填，整条取消就不新增。标记已核对后自动转到本表下一条，修改后需重新核对。分次预览只包含已核对记录。页面不会直接写表。';
 $('query').oninput=draw;$('groups').onchange=draw;$('mobile').onchange=()=>openRow(+$('mobile').value);
 function setTodo(on){todo=on;$('todo').classList.toggle('picked',on);$('todo').setAttribute('aria-pressed',on)}
 $('todo').onclick=()=>{setTodo(!todo);draw()};
