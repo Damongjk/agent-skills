@@ -98,6 +98,19 @@ def identities(base,state):
     keys={s for i in base['items'] for s in i.get('keys',[])}
     return apps,hashes,keys
 
+def form_snapshot(form):
+    """Record a dated observation for local review. This does not operate the portal."""
+    need(isinstance(form,dict),'报销单核对记录格式错误')
+    state=form.get('state')
+    need(state in ('待补资料','仅本地拟填','保存待核','草稿已回读','无需提交','本人已提交'),'报销单状态不明')
+    at,ref,note=(form.get(key,'') for key in ('at','ref','note'))
+    need(all(isinstance(x,str) for x in (at,ref,note)),'核对时间、单号和说明须为文字')
+    dt.datetime.strptime(at,'%Y-%m-%d %H:%M')
+    need(0<len(note.strip())<=1200 and len(ref)<=100,'请精简并保留金额核对说明')
+    if state in ('草稿已回读','本人已提交'):
+        need(ref.strip() and form.get('verified') is True,'缺少单号或核对依据，不能标记为已回读或已提交')
+    return dict(state=state,at=at,ref=ref.strip(),note=note.strip(),verified=form.get('verified') is True)
+
 def prepare(root,plan,archive):
     ledger,path,b,state,tag=snapshot(root)
     number=ledger['current']
@@ -122,6 +135,7 @@ def prepare(root,plan,archive):
         k=item_id(t['id'])
         need(k not in seen,'行程标识重复')
         seen.add(k)
+        previous_form=trips.get(k,{}).get('form')
         if k=='OTHER':
             trips[k]=dict(name='其他公务垫付',heading='其他公务垫付',oa='',code='',records=[],parts=[],closure='单独核对',application='独立事项',focus=t.get('focus','核对用途、支付与审批。'))
         else:
@@ -145,6 +159,15 @@ def prepare(root,plan,archive):
                           approved=approved,oa=oa,code=t.get('code',''),records=t.get('records',[]),parts=parts,
                           closure=t.get('closure','待核对'),application=issue,focus=t.get('focus','核对行程和凭证。'),
                           prior=prev,separate=bool(prev),needsOwn=bool(prev and not oa),folder=folder)
+        if 'form' in t:
+            latest=form_snapshot(t['form'])
+            if previous_form:
+                need(latest['at']>=previous_form['at'],'请重新读取最新单据，避免覆盖较新的核对记录')
+                if previous_form.get('ref'):
+                    need(latest['ref']==previous_form['ref'],'原单号发生变化，请先核查是否重复建单')
+            trips[k]['form']=latest
+        elif previous_form:
+            trips[k]['form']=previous_form
         if k not in order:order.append(k)
     for t in trips.values():
         if t.get('prior') is None:t.pop('separate',None)

@@ -1,4 +1,4 @@
 interface:
   display_name: "报销准备与逐趟核对"
-  short_description: "收集本批行程和票据，按出差申请整理材料，用本地网页核对并提醒补票"
-  default_prompt: "使用 $prepare-reimbursement 整理本次报销，在本机网页逐趟核对，开票和提交由我本人完成。"
+  short_description: "从待报行程核对票据和补贴，准备报销单草稿，在本机网页逐单复核"
+  default_prompt: "使用 $prepare-reimbursement 准备这次报销，查待报行程和凭证，核实保存方式后填写并保存未提交草稿，交我复核。开票和提交由我完成。"
