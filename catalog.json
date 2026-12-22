@@ -58,6 +58,10 @@
     "review-apac-pipeline": {
       "scope": "codex",
       "path": "skills/agents/codex/review-apac-pipeline"
+    },
+    "prepare-reimbursement": {
+      "scope": "codex",
+      "path": "skills/agents/codex/prepare-reimbursement"
     }
   }
 }
